@@ -6356,3 +6356,85 @@ README: status rows, package count (118; 114 doing real work), a "Compose secret
 - App coverage (97.63%) was measured on the work-tree run; the clean-clone run checked tests only.
 - Maintenance covered two repos (`exploration-channel-kit`, `label-return-kit`); next in line are the two after them in series order.
 - **Left in /tmp:** `/tmp/llm-run-2026-11-27` (work copy, clones, parity and cross-kit scratch packages, the demo's builds) and the gate's `/tmp/aichatapp-coverage-dd`. Pending checkpoint branches: `pending/wip-2026-11-27` in the ComposeSecretClaimKit vault repo, and `pending/secret-kit-scenario-116` / `pending/secret-check-stage` in the /tmp clones only (their content is on `main`).
+
+## 2026-11-30 — ComposeProfileClaimKit shipped; ai-chat-app checks what an answer says compose profiles start
+
+*The 11-30 run (Monday). The session's first command ran at 14:53 IST. `list_task_runs` showed only this session running; the newest log entry was the 11-27 run's, and no package folder or repo was newer than it (two repos created today, `mcp-durable-task-kit` and `simulator-budget-article-demo`, belong to other pipelines and were left alone). The cloud trigger (`trig_01MnTjezfYvsJ8BQSdb2PX9m`) still has no run session after 2026-11-12, so research started fresh. `vault-git.sh check` printed OK for `LLMEcosystemDemo` and `AIChatApp`. Swift 6.4.2, `gh` authenticated as rajatslakhina (repo scope). Load averages ran 40-390 all afternoon.*
+
+**Topics considered.**
+- Compose `profiles:` (search: Docker's profiles page; dependencies gated behind another profile, profiles auto-enabled only for named services, `down` scope, `COMPOSE_PROFILES`).
+- Deterministic verification of LLM answers this month (claim-check tools that certify checkable claims and leave the rest; "deterministic checks for deterministic questions"): the series' pattern still holds; nothing changed the pick.
+- The 11-27 log's candidates: stated healthcheck values and timing (an extension of HealthcheckClaimKit, not a new package), ComposeSecretClaimKit 1.0.1 (a fix), compose `profiles:` claims.
+
+**Chosen:** compose profiles (the third carried candidate, the only one that is a new package). Answers read `--profile` as a filter, expect a dependency's profile to come along, and write `--profile a,b`; no kit in the series computes what a command starts. Named `compose-profile-claim-kit`.
+
+**Package built: `ComposeProfileClaimKit`** (https://github.com/rajatslakhina/compose-profile-claim-kit, public; tags `1.0.0` at `7e02eaa` and `1.0.1` at `645ef0c`, GitHub Release `1.0.1`). No dependencies; the compose YAML subset, interpolation and the sentence/clause reader were copied from ComposeSecretClaimKit.
+- **Computed claims first** (the advisor's call): every command an answer names (a `docker compose ...` span, or `--profile` / `COMPOSE_PROFILES=` spans merged into one) is run through a two-stage model, and "starts `x`", "won't start unless", "Run X to start Y", "Without X, Y doesn't start", "starts only X" (the rest said not to start), "fails", "works", "is enough", "fails unless you add `--profile`" are judged against it.
+- **Rules (10):** `flagStartsOnlyProfile`, `targetNeedsProfile`, `dependencyProfilesEnabled`, `flagTakesList`, `resourcesTakeProfiles`, each with the counterpart that holds; only where the Docker docs and 2.32.4 agree.
+- **Problems (7):** `profiledDependency`, `crossProfileDependency` (caution), `profilesNotList`, `profilesOutsideServices`, `refusedCommand` (shell blocks; skipped when a file problem explains it), `commaInProfileFlag`, `profileFlagAfterSubcommand` (shell blocks, and prose commands not shown as a mistake).
+- `ProfileLedger` (actor) keeps the scene across turns and marks repeats; `ProfileClaimChecker.outcome(of:composeFile:dotEnv:)` answers "what does this command start" on its own.
+
+**Oracle findings new to this series** (Docker Compose 2.32.4, Engine 27.4, colima, `alpine:3.20`, three rounds then `Scripts/parity.py`):
+- Stage 1 (load): enabled = services without profiles + services in the active profiles. `--profile` flags **replace** `COMPOSE_PROFILES` (env `debug` + `--profile dev` gives `dev` only); a shell value beats `.env`; `*` enables all. An enabled service with a required dependency on a disabled one stops every command, `config` included: "service "web" depends on undefined service "db": invalid compose project" (exit 15). `links`, `network_mode: service:` and `volumes_from` count; `required: false` does not.
+- Stage 2 (targets): a named service enables its own profiles only; named services and their dependencies start; a dependency still disabled is "no such service: db" (exit 1), even with its container already running and with `--no-deps`. So `up db adminer` works and `up web db` (unprofiled `web` on profiled `db`) does not.
+- `--profile a,b` is one name; `up --profile x` is "unknown flag: --profile"; unknown profile names are ignored; `-bad`, `a b`, `.x` are accepted; `profiles: dev` and `profiles:` on a network are schema errors.
+- **The docs disagree in three places** (they describe a newer Compose with jobs): plain `down`, `stop` and `--profile debug down` removed or stopped every profiled container on 2.32.4; starting the dependency first did not help; the name regex is not enforced. The kit says nothing about these (advisor: a `wrong` verdict where the docs say otherwise fails the blind gate).
+
+**Parity.** 70 runs on 13 files, real containers: 52 started sets and 18 refusals, all match the model (`ParityFixture.swift`, a test).
+
+**Probing.** 40 correct + 10 other-domain probes get no note, 16 wrong ones get theirs. Two blind agents (no code, no probes):
+- **Set 1** (40 correct, 10 wrong, 12 other-domain): 1 of 40 correct flagged, a `COMPOSE_PROFILES=dev` stated in the question's prose about `.env` that the scene did not read. Fixed structurally (prose settings: `.env` value when the sentence names `.env`, unknown elsewhere); 0 of 40 after. Recall 3 of 10, then 7 of 10 after structural fixes (exclusive "only", prose commands with a misplaced or comma flag, "fails until", overlapping cue phrases resolved by position).
+- **Set 2** (another file, a dependency in a different profile, 30 correct, 10 wrong), measured before any change it could prompt: **0 of 30 correct flagged**, 3 of 10 wrong caught; 5 of 10 after two recall fixes ("is enough", "fails unless you add `--profile`"), 0 of 30 still.
+- On the 0-1 rule this cleared tagging. All three sets are test suites. Cross-kit: the kit gives no note to 7,566 ai-chat-app string literals or 7,804 strings from the ten Docker/YAML kits' tests; those ten kits give no note to the 70 blind correct answers.
+
+**Gates.** Build 0 warnings/errors; **50 tests in 12 suites**; **100.00% lines (2106) and functions (463) on all 23 library files**, regions 98.89%, `--no-parallel`; `swiftlint --strict` 0 (0.63.2). Demo: 3 answers, 10 commands, a 3-turn ledger, 37 lines, two runs md5-identical.
+
+**Linux and 1.0.1.** The `swift:6.0` check ran after `1.0.0` was tagged: library and demo built (demo md5 identical), but the test target did not compile: `let project = try #require(project(...))` (a local shadowing the helper) is a "circular reference" to Swift 6.0 and fine on 6.4. Renamed the helper; `1.0.1` (test-only, library identical) gives 0 diagnostics, 50 tests, identical demo on Linux. Tagged 1.0.1 rather than moving 1.0.0.
+
+**STEP 6b.** `git clone --branch 1.0.1`: byte-identical to the work copy, 0 diagnostics, 50 tests, 100.00% lines and functions, lint 0, demo identical. (`main` was cloned and verified the same way before `1.0.0` was tagged.) The vault folder was made with `vault-git.sh init` (checkpoints on `pending/wip-2026-11-30`; `main` has two commits); `vault-git.sh check ComposeProfileClaimKit`: **OK** (git data at `~/dev/vault-gitdirs/iOS-Tasks__Portfolio-Projects__ComposeProfileClaimKit.git`).
+
+**7a — llm-ecosystem-demo, scenario 117** (`756ecc8`, pushed, `f484da2..756ecc8`). One route (`compose-profile-host`, $0.85/$3.40 per million, priced explicitly), scripted replies, `TokenMeterKit`, one `ProfileLedger`.
+- Answer 1 (`docker compose --profile debug up` to start `adminer`, `--profile` as a filter, dependency profiles enabled): **wrong**, 3 claims (the command is refused: "service "adminer" depends on undefined service "db""); ComposeSecretClaimKit `noClaims`. Rewrite **verified**, 4 of 4. The scenario prints what four commands do with the file.
+- Both-profiles follow-up (a shell block with `--profile dev,debug`, "takes a comma-separated list"): **wrong**, 2 claims; rewrite (repeat the flag) **verified**, 4.
+- Ledger: 4 reviews, 13 claims, 5 flagged, 0 repeated. Metered **$0.0009792**; total **$0.3138957 across one hundred and seventeen scenarios** ($0.3129165 + $0.0009792).
+- Output **2165** lines: the 2133 recorded at `f484da2` on 11-27 + 31 scenario lines + the pricing row (the total line is replaced). The baseline was not re-measured this run: the background build meant to capture it read the edited tree, so the first capture was already the new output. Two runs identical apart from the TraceKit span line (0 ms / 1 ms). 0 warnings, lint 0. `Package.resolved` only added `compose-profile-claim-kit` 1.0.1. README (counts, table row, scenario 117 section, build lines) and About text updated.
+- **Fresh-clone check:** tree identical; a full fresh build (every package resolved from GitHub) had 0 diagnostics; 2165 of 2165 lines identical to the capture apart from the timing line. Vault mirror fast-forwarded to `756ecc8`.
+
+**7b — ai-chat-app** (`0b82dcc`, pushed, `0d403f6..0b82dcc`): **`profileCheck` does real work.**
+- **Where it runs.** Post-model, after `secretCheck`, on the text the user will see (`PostModelPipeline+ProfileCheck.swift`, static, no network). Earlier answers are replayed through one `ProfileLedger`, each with its question.
+- **No refusal.** A misread command gets a note under the bubble ("Profile check: ..."), kept out of the text, the cache and the history. Outcomes: `.ran` / `.noOp` / `.skipped` (a withheld answer).
+- **One mistake, one note.** Before wiring, 7,566 string literals from the app's sources and tests went through the kit: no note. A stage test asserts the refused-command answer gets only `profileNote` in the full pipeline (119 stages).
+- **Stage table.** `PipelineStage.profileCheck` maps to `ComposeProfileClaimKit`, title "Compose profiles"; the stage-table test is at 119 packages. One entry in `ChatBubble.reviewNotes`.
+
+Gates (documented command, DerivedData `/tmp/aichatapp-coverage-dd`, fresh; baseline `0d403f6`: 1492 tests, 97.63% (16982/17395) on 11-27, not re-measured).
+- `xcodegen generate` clean; `swiftlint --strict`: 0 violations (174 files) after wrapping three doc lines to the 110-column limit; 0 compiler warnings (the `appintentsmetadataprocessor` notice only); 0 build errors.
+- **The documented run on `iPhone 17 Pro` `BD64BAD5`** waited for another session's UI run (another project) on that device to end; a few minutes in, that session started a second run on it. **1499 tests in 228 suites passed** (7 new: 6 `ProfileCheckStageTests`, 1 render test; the log shows `ComposeProfileClaimKit ... @ 1.0.1`), but **6 UI tests failed** (11 failures with retries: `DiagnosticsUITests` x3, `LoginFlowUITests` x3, "Neither element nor any descendant has keyboard focus"), and coverage taken straight after it read 97.60% (17006/17424): the failed UI tests stopped early.
+- **Rerun on a private device:** `test-without-building` of the same build on a new `iPhone 17 Pro` (iOS 27.2, `5587A38B`, deleted afterwards): **1499 tests in 228 suites, 24/24 UI tests, `** TEST EXECUTE SUCCEEDED **`**. Coverage straight after it: **97.63% (17011/17424)** against 97.63% (16982/17395) on 11-27 (97.6297% vs 97.6258%): **the gate is met**. `PostModelPipeline+ProfileCheck.swift` 24/24, `PostModelPipeline.swift` 242/242, `PipelineStage+Catalog.swift` 253/253, `ChatBubble.swift` 64/64.
+- Secrets scan: 0 keys in the staged diff. No `Secrets.xcconfig` in the /tmp clone (it built from the placeholder).
+
+README: status rows (with the contention told plainly), package count (119; 115 doing real work), a "Compose profiles" section, the package-count history line, the Layout count, and two "What was learned the hard way" entries (stay silent where the docs and the installed tool disagree; a simulator another session tests on is not yours, and `pgrep -f` in a wait loop matches itself). About text: 119 packages, 1499 unit tests.
+
+**Clean-clone check:** `git clone` of `main` from GitHub (`0b82dcc`'s code; the clone was taken before a README-only rewrite of that commit) into a scratch folder, identical to the work tree (excluding `.git` and the generated project), no `Secrets.xcconfig`. `xcodegen generate` clean, `swiftlint --strict` 0 (174 files). The documented `xcodebuild ... test` (on the private device, same DerivedData path): **1499 tests in 228 suites passed**, 0 compiler warnings; the UI phase stopped after 18 passing tests when CoreSimulator lost the device ("Failed to find service com.apple.CoreSimulator.host_support", load about 245). After rebooting the device, `test-without-building -only-testing:AIChatAppUITests` on the same clean-clone build: **24/24, `** TEST EXECUTE SUCCEEDED **`**. The private device was deleted afterwards. Vault mirror: `main` ref fetched to `0b82dcc`; the working tree stays on another session's `fix/ui-polish-picker-diagnostics-settings` (one modified file there, not this run's).
+
+**Maintenance** (next in series order after 11-27's two). Fresh clones, Swift 6.4.2:
+- `delay-signal-kit` (`5befe44`): 0 diagnostics, **78 tests in 19 suites**, **100.00%** lines (640) and functions, lint 0, tag `1.0.0`; README (78 in 19) and About match.
+- `delay-shape-kit` (`4e5e4ae`): 0 diagnostics, **82 tests in 20 suites**, **100.00%** lines (855) and functions, lint 0, tags `1.0.0`, `1.0.1`; README (82 in 20) and About match.
+Next in line: `delay-curve-kit` and the one after it.
+
+**Harness notes.** GateGuard asked for facts before the first Bash command and before each `rm -rf` of a scratch clone. The Write tool's hook failed ("Invalid AP..." not valid JSON), so files were written with quoted heredocs and Python edit scripts, as on 11-27. Firecrawl was out of credits; the Docker docs page was read as raw markdown with `curl`. `git switch --orphan main` in the vault folder emptied the tracked tree (the files were safe in `/tmp` and on the pending branch; re-synced and checked identical before committing). A background "baseline" demo build read the tree after it had been edited. `pgrep -f "xcodebuild -project AIChatApp"` in a wait loop matched the loop's own shell; waits now use marker files.
+
+**Still open** for `ComposeProfileClaimKit`: statements about `--profile` versus `COMPOSE_PROFILES` precedence and `.env` versus shell precedence in prose (the model knows both; the reader does not read those statements; 2 of the 3 blind-set-1 misses); claims without code spans ("all eight services start"); a claim in the sentence after the command ("`... --profile dev,debug up`. That enables both"); `down`/`stop` scope and "start the dependency first" (docs and 2.32.4 disagree); multi-file projects and `extends`; compose jobs. Recall on the blind sets: 7 of 10 and 5 of 10.
+
+**Open across the series:** stated healthcheck values and timing; ComposeSecretClaimKit 1.0.1 (bare paths, claims in instructions); Cargo/Composer readings; PostgreSQL semantics for `SQLClaimKit`; no GitHub Release object for `yaml-claim-kit` 1.0.0 or `sql-claim-kit` 1.1.1; DockerfileClaimKit 1.0.1 and EntrypointClaimKit 1.0.2 candidates; the silent cloud trigger.
+
+**Next candidates:**
+1. Stated healthcheck values per service and timing ("unhealthy after about 30 s"), on HealthcheckClaimKit's `effective()` merge.
+2. ComposeProfileClaimKit 1.1.0: read `--profile` vs `COMPOSE_PROFILES` and `.env` vs shell precedence statements (the model already knows the answers).
+3. Compose `depends_on` conditions and start order (`service_healthy`, `service_completed_successfully`, `restart: true`), which ComposeClaimKit and HealthcheckClaimKit touch only at the edges.
+
+**Repos:**
+- https://github.com/rajatslakhina/compose-profile-claim-kit (today's package, `1.0.1`, public; local `Portfolio Projects/ComposeProfileClaimKit`, `vault-git.sh check` OK)
+- https://github.com/rajatslakhina/llm-ecosystem-demo (scenario 117, `756ecc8`)
+- https://github.com/rajatslakhina/ai-chat-app (`profileCheck`, 1499 tests, 24/24 UI, 97.63%; `0b82dcc`)
+
+**Correction (same session).** The first attempt to append this entry ran in the DevKnowledge vault after a failed `cd` (the log clone was at `/tmp/llmrun-2026-11-30/`): it created `iOS Tasks/Portfolio Projects/iOS LLM Tasks.md` and committed and pushed it with the vault's pending changes (`b4aca8050`, the files the hourly auto-sync would have committed, including another pipeline's `mcp-durable-task` staging files). `700e2a3c4` removed the stray file; history was not rewritten. The entry itself went to this log the same day.
