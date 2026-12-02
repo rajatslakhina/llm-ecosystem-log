@@ -6599,3 +6599,7 @@ No fixes needed.
 - https://github.com/rajatslakhina/compose-restart-claim-kit (today's package, `1.0.0`, public; local `Portfolio Projects/ComposeRestartClaimKit`, `vault-git.sh check` OK)
 - https://github.com/rajatslakhina/llm-ecosystem-demo (scenario 119, `92c3496`)
 - https://github.com/rajatslakhina/ai-chat-app (`restartCheck`, 1515 tests, 24/24 UI, 97.64%; `184eca0`)
+
+## 2026-12-02 — ComposeRestartClaimKit README follow-up (same session, no new package)
+
+*Belongs to the 12-02 entry above.* The README's opening example "Stop it with `docker stop` and `restart: always` brings it back" is an instruction with no timing, which the kit leaves alone (it holds after a daemon restart), so the kit was quiet on its own headline example. A docs-only commit after the tag (`beeaa19`) now reads "If you stop it with `docker stop`, `restart: always` brings it back right away", which the kit flags. No code change; tag `1.0.0` stays at `f0230ce`. Leftovers: no `crk-` containers or networks remain; `/tmp/llm-run-2026-12-02` (3.8 GB), `/tmp/aichatapp-clean-dd-1202` (2.0 GB) and `/tmp/aichatapp-coverage-dd` (2.3 GB) are left on disk.
