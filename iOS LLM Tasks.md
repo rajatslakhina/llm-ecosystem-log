@@ -7121,3 +7121,11 @@ Nothing to fix. Next in line: `exact-association-kit` and `conditioning-cost-kit
 - https://github.com/rajatslakhina/ai-chat-app (`projectCheck`, 1560 tests, 24/24 UI, 97.66%; `96533ea`)
 
 Sources (STEP 1 searches): [From Twisted Facts to Rogue Agents: Can LLMs Reliably Detect Multi-Dimensional Hallucinations?](https://arxiv.org/pdf/2611.08231), [SelfCheckAgent](https://arxiv.org/abs/2502.01812v1), [Compose develop specification](https://docs.docker.com/reference/compose-file/develop/), [Use Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/).
+
+## 2026-12-11 — corrections to the 12-11 entry (same session, no new package)
+
+*After the final advisor review.*
+- **Parity scope.** The kit README said `ParityTests` checked the rules "against every recorded case"; it asserted the 45 single-source name cases, 10 name pairs and 6 file pairs, while the `.env`, `--env-file`, `COMPOSE_FILE` and parent-search facts were hand-typed truths. `ParityTests` now also asserts each of the 17 facts against the 31 records that settle it (inside the existing `orders` test, so still 21 tests in 9 suites), and the README says which records are asserted. All 31 matched; no library code changed.
+- **Set 5 label.** `quality-gates.svg` called set 5 "held back, release tree"; it is the release candidate's number before its fixes (1.0.0 has none of its own). Relabelled.
+- Kit `main` is `dde7634` (tests and docs only; tag `1.0.0` stays at `8fa999e`). Fresh `git clone --depth 1`: tree identical, 0 diagnostics, 21 tests, 100.00% lines (1847) and functions (495), lint 0. `vault-git.sh check ComposeProjectClaimKit`: OK, working tree clean, nothing unpushed.
+- Also for the record: the app's first `swiftlint --strict` after the gate run failed on one new doc-comment line (113 > 110); it was shortened before the push, so the pushed tree is lint-clean, and the clean-clone run confirms it. `/tmp/llmrun-2026-12-11` (clones, harness, oracle work trees) was left in place.
