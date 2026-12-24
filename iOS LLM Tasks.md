@@ -7764,3 +7764,5 @@ Sources (STEP 1 searches): [Microsoft DevBlogs: Only believe what you can valida
 **Corrections to the entry above:**
 - "`needsInClause` measured as a default (cost 3 of 28 catches ...)": the measured cost was **3 of 22** (sets 1-3 caught 9/5/8 per cue and 7/5/7 with the default).
 - 7b "Fresh-clone check: tree identical to the gated tree" overstates it. The gate (1616 tests, 24/24 UI) ran before a comment-only rewrap of the stage file's doc comment; the final tree then had an incremental `build-for-testing` with 0 warnings, and the fresh clone of `afdbd77` is byte-identical to that **final** tree. No gate was run from the clone.
+
+**Correction (2026-12-24, end of run):** `/tmp/llmrun-2026-12-24` was **not** removed: a built-in safety check refused the removal because it holds the session's working directory. It contains only clones and scratch files (the four repos, three fresh clones, the template and sibling clones, the cross harness, blind-set and probe files), all pushed or backed up in `~/dev/llm-run-backups/2026-12-24/`; delete it by hand.
